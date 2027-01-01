@@ -93,8 +93,6 @@ func (c *BidCreator) CreateAndSubmitBid(
 		Value:            phase0.Gwei(bidValue),
 		ExecutionPayment: 0,
 		Transform:        bidTransform,
-		InclusionListBits: payload_bidder.InclusionListBits(ctx, c.inclusionLists, payload,
-			inclusionListBitsMode),
 	}, payload_bidder.NewSigner(key.BLSSigner()), forkVersion,
 		c.chainSvc.GetGenesis().GenesisValidatorsRoot)
 	if err != nil {

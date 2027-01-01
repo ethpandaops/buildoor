@@ -15,6 +15,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"github.com/ethpandaops/buildoor/pkg/action_plan"
+	"github.com/ethpandaops/buildoor/pkg/chain"
 	"github.com/ethpandaops/buildoor/pkg/config"
 	"github.com/ethpandaops/buildoor/pkg/inclusionlist"
 	"github.com/ethpandaops/buildoor/pkg/rpc/beacon"
@@ -79,14 +80,14 @@ type InclusionListBuild struct {
 }
 
 // resolveInclusionList reads the inclusion list view for a build of attrs;
-// nil before Heze.
+// nil in a fork without inclusion lists.
 func (b *PayloadBuilder) resolveInclusionList(
 	ctx context.Context,
 	attrs *beacon.PayloadAttributesEvent,
 	beaconFork version.DataVersion,
 	req *InclusionListRequest,
 ) *InclusionListBuild {
-	if beaconFork < version.DataVersionHeze || attrs.ProposalSlot == 0 {
+	if !chain.HasInclusionLists(beaconFork) || attrs.ProposalSlot == 0 {
 		return nil
 	}
 

@@ -78,7 +78,7 @@ func BuildSignedEnvelope(
 	signed = &eth2all.SignedExecutionPayloadEnvelope{
 		Version:   envelope.Version,
 		Message:   envelope,
-		Signature: sig,
+		Signature: agnosticSignature(sig),
 	}
 
 	if p.BlobsBundle.Released() {

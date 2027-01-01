@@ -109,7 +109,7 @@ func lookaheadPubkeys(state *all.BeaconState) map[phase0.ValidatorIndex]phase0.B
 
 	for _, index := range state.ProposerLookahead {
 		if uint64(index) < uint64(len(state.Validators)) && state.Validators[index] != nil {
-			pubkeys[index] = state.Validators[index].PublicKey
+			pubkeys[index] = phase0.BLSPubKey(state.Validators[index].PublicKey)
 		}
 	}
 
@@ -239,7 +239,7 @@ func (s *service) computeEpochStats(state *all.BeaconState, epoch phase0.Epoch) 
 // fields needed to model Electra deposit-queue draining. Deposits for exited
 // validators are flagged: process_pending_deposits postpones them (or applies them
 // once withdrawn) without consuming churn.
-func extractPendingDeposits(deposits []*electra.PendingDeposit, validators []*phase0.Validator) []PendingDepositInfo {
+func extractPendingDeposits(deposits []*electra.PendingDeposit, validators []*all.Validator) []PendingDepositInfo {
 	if len(deposits) == 0 {
 		return nil
 	}
@@ -256,8 +256,9 @@ func extractPendingDeposits(deposits []*electra.PendingDeposit, validators []*ph
 			continue
 		}
 
-		if _, ok := queued[validator.PublicKey]; ok {
-			queued[validator.PublicKey] = true
+		pubkey := phase0.BLSPubKey(validator.PublicKey)
+		if _, ok := queued[pubkey]; ok {
+			queued[pubkey] = true
 		}
 	}
 
@@ -279,12 +280,12 @@ func extractPendingDeposits(deposits []*electra.PendingDeposit, validators []*ph
 }
 
 // isActiveValidator checks if a validator is active at the given epoch.
-func isActiveValidator(validator *phase0.Validator, epoch phase0.Epoch) bool {
+func isActiveValidator(validator *all.Validator, epoch phase0.Epoch) bool {
 	return validator.ActivationEpoch <= epoch && epoch < validator.ExitEpoch
 }
 
 // extractBuilders extracts builder information from the beacon state.
-func extractBuilders(builders []*gloas.Builder) []*BuilderInfo {
+func extractBuilders(builders []*all.Builder) []*BuilderInfo {
 	if builders == nil {
 		return nil
 	}
@@ -297,15 +298,15 @@ func extractBuilders(builders []*gloas.Builder) []*BuilderInfo {
 	return result
 }
 
-// builderToInfo converts a gloas.Builder to BuilderInfo.
-func builderToInfo(index uint64, builder *gloas.Builder) *BuilderInfo {
+// builderToInfo converts a state builder to BuilderInfo.
+func builderToInfo(index uint64, builder *all.Builder) *BuilderInfo {
 	if builder == nil {
 		return &BuilderInfo{Index: index}
 	}
 
 	info := &BuilderInfo{
 		Index:             index,
-		Pubkey:            builder.PublicKey,
+		Pubkey:            phase0.BLSPubKey(builder.PublicKey),
 		Balance:           uint64(builder.Balance),
 		DepositEpoch:      uint64(builder.DepositEpoch),
 		WithdrawableEpoch: uint64(builder.WithdrawableEpoch),

@@ -8,6 +8,7 @@ import (
 	"github.com/ethpandaops/go-eth2-client/spec/bellatrix"
 	"github.com/ethpandaops/go-eth2-client/spec/deneb"
 	"github.com/ethpandaops/go-eth2-client/spec/gloas"
+	"github.com/ethpandaops/go-eth2-client/spec/izar"
 	"github.com/ethpandaops/go-eth2-client/spec/phase0"
 	dynssz "github.com/pk910/dynamic-ssz"
 
@@ -28,10 +29,6 @@ type BidParams struct {
 	// bid MESSAGE (JSON) before signing; the modified message is then signed,
 	// so the resulting bid is validly signed but customized.
 	Transform string
-
-	// InclusionListBits are the inclusion list committee bits the bid claims
-	// (Heze; see InclusionListBits). Nil claims none.
-	InclusionListBits []byte
 }
 
 // BuildSignedBid constructs and signs a fork-agnostic SignedExecutionPayloadBid
@@ -77,7 +74,6 @@ func BuildSignedBid(
 		ExecutionPayment:      params.ExecutionPayment,
 		BlobKZGCommitments:    commitments,
 		ExecutionRequestsRoot: phase0.Root(execRequestsRoot),
-		InclusionListBits:     inclusionListBitsOrNone(params.InclusionListBits),
 	}
 
 	// Apply the operator's jq transform to the bid message before signing, so
@@ -99,15 +95,15 @@ func BuildSignedBid(
 	return &eth2all.SignedExecutionPayloadBid{
 		Version:   bid.Version,
 		Message:   bid,
-		Signature: sig,
+		Signature: agnosticSignature(sig),
 	}, nil
 }
 
-// inclusionListBitsOrNone defaults absent bits to an empty claim.
-func inclusionListBitsOrNone(bits []byte) []byte {
-	if bits == nil {
-		return []byte{0x00, 0x00}
-	}
+// agnosticSignature is a BLS signature in the fork-agnostic containers, whose
+// field is sized for Izar's leanXMSS signatures.
+func agnosticSignature(sig phase0.BLSSignature) izar.XMSSSignature {
+	var out izar.XMSSSignature
+	copy(out[:], sig[:])
 
-	return bits
+	return out
 }

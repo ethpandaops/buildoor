@@ -23,10 +23,10 @@ func TestProposerPubkeysServeTheLookahead(t *testing.T) {
 
 func TestLookaheadPubkeys(t *testing.T) {
 	state := &all.BeaconState{
-		Validators: []*phase0.Validator{
-			{PublicKey: phase0.BLSPubKey{0x00}},
-			{PublicKey: phase0.BLSPubKey{0x01}},
-			{PublicKey: phase0.BLSPubKey{0x02}},
+		Validators: []*all.Validator{
+			{PublicKey: all.PubKey{0x00}},
+			{PublicKey: all.PubKey{0x01}},
+			{PublicKey: all.PubKey{0x02}},
 		},
 		ProposerLookahead: []phase0.ValidatorIndex{2, 0, 2, 9},
 	}

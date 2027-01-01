@@ -321,3 +321,47 @@ func TestParseExecutionRequests_InvalidConsolidationLength(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "not divisible by")
 }
+
+// The contracts return each record as its SSZ encoding, so the parsed requests
+// must encode to the same bytes. Distinct bytes show swapped fields.
+func TestParseExecutionRequests_PQRegistrations(t *testing.T) {
+	records := func(size, count int) []byte {
+		data := make([]byte, size*count)
+		for i := range data {
+			data[i] = byte(i*7 + i/size)
+		}
+
+		return data
+	}
+
+	validators, builders := records(150, 3), records(108, 2)
+	raw := []prague.ExecutionRequest{append([]byte{0x05}, validators...), append([]byte{0x06}, builders...)}
+
+	result, err := ParseExecutionRequests(raw, version.DataVersionHeze)
+	require.NoError(t, err)
+
+	var gotValidators, gotBuilders []byte
+
+	for _, registration := range result.ValidatorPQRegistrations {
+		encoded, err := registration.MarshalSSZ()
+		require.NoError(t, err)
+
+		gotValidators = append(gotValidators, encoded...)
+	}
+
+	for _, registration := range result.BuilderPQRegistrations {
+		encoded, err := registration.MarshalSSZ()
+		require.NoError(t, err)
+
+		gotBuilders = append(gotBuilders, encoded...)
+	}
+
+	assert.Equal(t, validators, gotValidators)
+	assert.Equal(t, builders, gotBuilders)
+
+	_, err = ParseExecutionRequests(raw, version.DataVersionGloas)
+	assert.ErrorContains(t, err, "not valid before Heze")
+
+	_, err = ParseExecutionRequests([]prague.ExecutionRequest{raw[0][:150]}, version.DataVersionHeze)
+	assert.ErrorContains(t, err, "not divisible by")
+}

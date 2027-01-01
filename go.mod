@@ -7,7 +7,7 @@ require (
 	github.com/cockroachdb/pebble/v2 v2.1.7
 	github.com/ethereum/go-ethereum v1.17.10
 	github.com/ethpandaops/go-eth-engine-client v0.0.2
-	github.com/ethpandaops/go-eth2-client v0.1.12
+	github.com/ethpandaops/go-eth2-client v0.1.16-0.20261228204654-f3e111fc2743
 	github.com/ethpandaops/service-authenticatoor v0.0.3
 	github.com/glebarez/go-sqlite v1.23.0
 	github.com/goccy/go-yaml v1.19.2
@@ -18,7 +18,7 @@ require (
 	github.com/itchyny/gojq v0.12.20
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/klauspost/compress v1.20.3
-	github.com/pk910/dynamic-ssz v1.4.0
+	github.com/pk910/dynamic-ssz v1.5.0
 	github.com/pkg/errors v0.9.1
 	github.com/pressly/goose/v3 v3.29.0
 	github.com/prometheus/client_golang v1.25.0
