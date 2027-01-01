@@ -542,5 +542,14 @@ func (c *Client) GetValidatorPubkey(ctx context.Context, index phase0.ValidatorI
 		return phase0.BLSPubKey{}, fmt.Errorf("validator %d not found", index)
 	}
 
-	return validator.Validator.PublicKey, nil
+	pubkey, err := validator.Validator.PublicKey()
+	if err != nil {
+		return phase0.BLSPubKey{}, fmt.Errorf("failed to read pubkey of validator %d: %w", index, err)
+	}
+
+	if pubkey.BLS == nil {
+		return phase0.BLSPubKey{}, fmt.Errorf("validator %d has no BLS pubkey", index)
+	}
+
+	return *pubkey.BLS, nil
 }

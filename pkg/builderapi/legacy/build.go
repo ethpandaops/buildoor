@@ -2,10 +2,12 @@ package legacy
 
 import (
 	"errors"
+	"fmt"
 
 	apiv1all "github.com/ethpandaops/go-eth2-client/api/v1/all"
 	eth2all "github.com/ethpandaops/go-eth2-client/spec/all"
 	"github.com/ethpandaops/go-eth2-client/spec/capella"
+	"github.com/ethpandaops/go-eth2-client/spec/izar"
 	"github.com/ethpandaops/go-eth2-client/spec/phase0"
 	"github.com/ethpandaops/go-eth2-client/spec/version"
 	"github.com/holiman/uint256"
@@ -217,12 +219,21 @@ func UnblindSignedBlindedBeaconBlock(
 	// Build the full beacon block body from the blinded body, replacing the
 	// execution payload header with the full payload from the payload cache.
 	blindedBody := blinded.Message.Body
+
+	proposerSlashings := make([]*eth2all.ProposerSlashing, len(blindedBody.ProposerSlashings))
+	for i, slashing := range blindedBody.ProposerSlashings {
+		proposerSlashings[i] = &eth2all.ProposerSlashing{Version: blinded.Version}
+		if err := proposerSlashings[i].FromView(slashing); err != nil {
+			return nil, fmt.Errorf("failed to convert proposer slashing %d: %w", i, err)
+		}
+	}
+
 	fullBody := &eth2all.BeaconBlockBody{
 		Version:               blinded.Version,
 		RANDAOReveal:          blindedBody.RANDAOReveal,
 		ETH1Data:              blindedBody.ETH1Data,
 		Graffiti:              blindedBody.Graffiti,
-		ProposerSlashings:     blindedBody.ProposerSlashings,
+		ProposerSlashings:     proposerSlashings,
 		AttesterSlashings:     blindedBody.AttesterSlashings,
 		Attestations:          blindedBody.Attestations,
 		Deposits:              blindedBody.Deposits,
@@ -248,12 +259,16 @@ func UnblindSignedBlindedBeaconBlock(
 		Body:          fullBody,
 	}
 
+	// The fork-agnostic signature is sized for Izar's leanXMSS signatures.
+	var signature izar.XMSSSignature
+	copy(signature[:], blinded.Signature[:])
+
 	contents := &apiv1all.SignedBlockContents{
 		Version: blinded.Version,
 		SignedBlock: &eth2all.SignedBeaconBlock{
 			Version:   blinded.Version,
 			Message:   fullBlock,
-			Signature: blinded.Signature,
+			Signature: signature,
 		},
 	}
 	if event.BlobsBundle != nil {

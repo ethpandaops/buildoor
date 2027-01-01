@@ -410,7 +410,8 @@ func fillEnvelopeDetail(detail *EnvelopeDetail, envelope *eth2all.SignedExecutio
 
 	if reqs := msg.ExecutionRequests; reqs != nil {
 		detail.NumExecRequests = len(reqs.Deposits) + len(reqs.Withdrawals) +
-			len(reqs.Consolidations) + len(reqs.BuilderDeposits) + len(reqs.BuilderExits)
+			len(reqs.Consolidations) + len(reqs.BuilderDeposits) + len(reqs.BuilderExits) +
+			len(reqs.ValidatorPQRegistrations) + len(reqs.BuilderPQRegistrations)
 	}
 }
 
@@ -1495,7 +1496,8 @@ func (m *EventStreamManager) streamPayload(payload *payload_builder.Payload) *St
 
 	if reqs := payload.ExecutionRequests; reqs != nil {
 		data.NumExecRequests = len(reqs.Deposits) + len(reqs.Withdrawals) +
-			len(reqs.Consolidations) + len(reqs.BuilderDeposits) + len(reqs.BuilderExits)
+			len(reqs.Consolidations) + len(reqs.BuilderDeposits) + len(reqs.BuilderExits) +
+			len(reqs.ValidatorPQRegistrations) + len(reqs.BuilderPQRegistrations)
 	}
 
 	return data

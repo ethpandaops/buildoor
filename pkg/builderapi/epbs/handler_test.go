@@ -318,17 +318,16 @@ func hezeSignedBeaconBlockJSON(t *testing.T, slot phase0.Slot, blockHash phase0.
 					SyncCommitteeBits: bitfield.NewBitvector512(),
 				},
 				BLSToExecutionChanges: []*capella.SignedBLSToExecutionChange{},
-				SignedExecutionPayloadBid: &hezespec.SignedExecutionPayloadBid{
-					Message: &hezespec.ExecutionPayloadBid{
+				SignedExecutionPayloadBid: &gloasspec.SignedExecutionPayloadBid{
+					Message: &gloasspec.ExecutionPayloadBid{
 						BlockHash:          blockHash,
 						Slot:               slot,
 						BuilderIndex:       gloasspec.BuilderIndex(builderIndex),
 						BlobKZGCommitments: []deneb.KZGCommitment{},
-						InclusionListBits:  make([]byte, 2),
 					},
 				},
 				PayloadAttestations:     []*gloasspec.PayloadAttestation{},
-				ParentExecutionRequests: &gloasspec.ExecutionRequests{},
+				ParentExecutionRequests: &hezespec.ExecutionRequests{},
 			},
 		},
 	}

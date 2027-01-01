@@ -626,7 +626,8 @@ func payloadRecord(payload *payload_builder.Payload) *PayloadRecord {
 
 	if reqs := payload.ExecutionRequests; reqs != nil {
 		record.NumExecutionRequests = len(reqs.Deposits) + len(reqs.Withdrawals) +
-			len(reqs.Consolidations) + len(reqs.BuilderDeposits) + len(reqs.BuilderExits)
+			len(reqs.Consolidations) + len(reqs.BuilderDeposits) + len(reqs.BuilderExits) +
+			len(reqs.ValidatorPQRegistrations) + len(reqs.BuilderPQRegistrations)
 	}
 
 	return record

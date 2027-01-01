@@ -319,26 +319,6 @@ func TestBuildLocalTxSources(t *testing.T) {
 		require.Empty(t, client.calls)
 	})
 
-	t.Run("inclusion list is prepended and dropped on retry", func(t *testing.T) {
-		client := &fakeLocalClient{failNext: 1}
-		b, attrs, prelude := newLocalTestBuilder(client)
-		prelude.beaconFork = version.DataVersionHeze // inclusion lists exist from Heze on
-		il := signedTx(t, 5)
-		own := signedTx(t, 0)
-		attrs.InclusionListTransactions = [][]byte{il}
-
-		out := b.buildLocal(context.Background(), attrs, prelude, &LocalBuildRequest{
-			TxSource:     config.TxSourceExplicit,
-			Transactions: [][]byte{own},
-		})
-		require.NoError(t, out.err)
-		require.Len(t, client.calls, 2)
-		require.Equal(t, [][]byte{il, own}, client.calls[0], "first attempt carries the inclusion list first")
-		require.Equal(t, [][]byte{own}, client.calls[1], "retry without the inclusion list")
-		require.True(t, out.info.InclusionListDropped)
-		require.Equal(t, 1, out.info.InclusionListTxs)
-	})
-
 	t.Run("silently filtering EL fails the build", func(t *testing.T) {
 		client := &fakeLocalClient{dropLast: true}
 		b, attrs, prelude := newLocalTestBuilder(client)

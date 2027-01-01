@@ -69,13 +69,18 @@ func (c *Client) getHeadBlockHeader(ctx context.Context) (*headBlockHeader, erro
 		return nil, fmt.Errorf("failed to get head block header: %w", err)
 	}
 
-	if resp.Data == nil || resp.Data.Header == nil || resp.Data.Header.Message == nil {
+	if resp.Data == nil || resp.Data.Header == nil {
 		return nil, fmt.Errorf("head block header response is nil")
+	}
+
+	message, err := resp.Data.Header.Message()
+	if err != nil {
+		return nil, fmt.Errorf("failed to read head block header: %w", err)
 	}
 
 	return &headBlockHeader{
 		Root: resp.Data.Root,
-		Slot: uint64(resp.Data.Header.Message.Slot),
+		Slot: uint64(message.Slot),
 	}, nil
 }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/ethpandaops/go-eth2-client/spec/bellatrix"
 	"github.com/ethpandaops/go-eth2-client/spec/electra"
 	"github.com/ethpandaops/go-eth2-client/spec/gloas"
+	"github.com/ethpandaops/go-eth2-client/spec/heze"
 	"github.com/ethpandaops/go-eth2-client/spec/phase0"
 	"github.com/ethpandaops/go-eth2-client/spec/version"
 
@@ -20,12 +21,16 @@ const (
 	consolidationRequestType  = 0x02
 	builderDepositRequestType = 0x03 // EIP-8282, Gloas+
 	builderExitRequestType    = 0x04 // EIP-8282, Gloas+
+	validatorPQRequestType    = 0x05 // EIP-8483, Heze+
+	builderPQRequestType      = 0x06 // EIP-8483, Heze+
 
 	depositRequestSize        = 192 // 48 + 32 + 8 + 96 + 8
 	withdrawalRequestSize     = 76  // 20 + 48 + 8
 	consolidationRequestSize  = 116 // 20 + 48 + 48
 	builderDepositRequestSize = 184 // 48 + 32 + 8 + 96
 	builderExitRequestSize    = 68  // 20 + 48
+	validatorPQRequestSize    = 150 // 20 + 48 + 80 + 2
+	builderPQRequestSize      = 108 // 20 + 48 + 40
 )
 
 // ParseExecutionRequests decodes raw EIP-7685 execution request bytes from the
@@ -33,7 +38,8 @@ const (
 //
 // Each element in raw is: [type_prefix_byte || request_1 || request_2 || ...]
 // where all requests of the same type are concatenated after a single prefix byte.
-// Builder deposit (0x03) and builder exit (0x04) requests are only valid from Gloas onwards.
+// Builder deposit (0x03) and builder exit (0x04) requests are only valid from Gloas onwards,
+// validator (0x05) and builder (0x06) PQ registrations from Heze onwards.
 func ParseExecutionRequests(raw []prague.ExecutionRequest, dataVersion version.DataVersion) (*eth2all.ExecutionRequests, error) {
 	// All lists are initialized to empty (non-nil) slices so JSON marshalling
 	// emits `[]` rather than `null`. Strict SSZ-JSON consumers (e.g. Lodestar's
@@ -45,6 +51,9 @@ func ParseExecutionRequests(raw []prague.ExecutionRequest, dataVersion version.D
 		Consolidations:  make([]*electra.ConsolidationRequest, 0),
 		BuilderDeposits: make([]*gloas.BuilderDepositRequest, 0),
 		BuilderExits:    make([]*gloas.BuilderExitRequest, 0),
+
+		ValidatorPQRegistrations: make([]*heze.ValidatorPQRegistrationRequest, 0),
+		BuilderPQRegistrations:   make([]*heze.BuilderPQRegistrationRequest, 0),
 	}
 
 	for i, entry := range raw {
@@ -102,6 +111,26 @@ func ParseExecutionRequests(raw []prague.ExecutionRequest, dataVersion version.D
 				return nil, fmt.Errorf("execution request %d: %w", i, err)
 			}
 			result.BuilderExits = builderExits
+
+		case validatorPQRequestType:
+			if dataVersion < version.DataVersionHeze {
+				return nil, fmt.Errorf("execution request %d: validator PQ registration not valid before Heze", i)
+			}
+			registrations, err := parseValidatorPQRegistrations(data)
+			if err != nil {
+				return nil, fmt.Errorf("execution request %d: %w", i, err)
+			}
+			result.ValidatorPQRegistrations = registrations
+
+		case builderPQRequestType:
+			if dataVersion < version.DataVersionHeze {
+				return nil, fmt.Errorf("execution request %d: builder PQ registration not valid before Heze", i)
+			}
+			registrations, err := parseBuilderPQRegistrations(data)
+			if err != nil {
+				return nil, fmt.Errorf("execution request %d: %w", i, err)
+			}
+			result.BuilderPQRegistrations = registrations
 
 		default:
 			return nil, fmt.Errorf("execution request %d: unknown type 0x%02x", i, reqType)
@@ -263,4 +292,48 @@ func parseBuilderExitRequests(data []byte) ([]*gloas.BuilderExitRequest, error) 
 	}
 
 	return exits, nil
+}
+
+func parseValidatorPQRegistrations(data []byte) ([]*heze.ValidatorPQRegistrationRequest, error) {
+	if len(data)%validatorPQRequestSize != 0 {
+		return nil, fmt.Errorf("validator PQ registrations: length %d not divisible by %d", len(data), validatorPQRequestSize)
+	}
+
+	registrations := make([]*heze.ValidatorPQRegistrationRequest, len(data)/validatorPQRequestSize)
+
+	for i := range registrations {
+		d := data[i*validatorPQRequestSize : (i+1)*validatorPQRequestSize]
+
+		registration := &heze.ValidatorPQRegistrationRequest{
+			SweepThreshold: binary.LittleEndian.Uint16(d[148:150]),
+		}
+		copy(registration.SourceAddress[:], d[0:20])
+		copy(registration.ValidatorPubkey[:], d[20:68])
+		copy(registration.PQData[:], d[68:148])
+
+		registrations[i] = registration
+	}
+
+	return registrations, nil
+}
+
+func parseBuilderPQRegistrations(data []byte) ([]*heze.BuilderPQRegistrationRequest, error) {
+	if len(data)%builderPQRequestSize != 0 {
+		return nil, fmt.Errorf("builder PQ registrations: length %d not divisible by %d", len(data), builderPQRequestSize)
+	}
+
+	registrations := make([]*heze.BuilderPQRegistrationRequest, len(data)/builderPQRequestSize)
+
+	for i := range registrations {
+		d := data[i*builderPQRequestSize : (i+1)*builderPQRequestSize]
+
+		registration := &heze.BuilderPQRegistrationRequest{}
+		copy(registration.SourceAddress[:], d[0:20])
+		copy(registration.BuilderPubkey[:], d[20:68])
+		copy(registration.PQData[:], d[68:108])
+
+		registrations[i] = registration
+	}
+
+	return registrations, nil
 }

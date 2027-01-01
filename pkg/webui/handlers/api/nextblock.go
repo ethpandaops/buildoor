@@ -12,9 +12,9 @@ import (
 	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethpandaops/go-eth2-client/spec/phase0"
-	"github.com/ethpandaops/go-eth2-client/spec/version"
 	"github.com/gorilla/mux"
 
+	"github.com/ethpandaops/buildoor/pkg/chain"
 	"github.com/ethpandaops/buildoor/pkg/config"
 	"github.com/ethpandaops/buildoor/pkg/payload_builder"
 	"github.com/ethpandaops/buildoor/pkg/rpc/execution"
@@ -417,7 +417,7 @@ func (h *APIHandler) estimateNextBlock(
 // mode).
 func (h *APIHandler) nextInclusionList(ctx context.Context, cfg *config.Config, ilSlot phase0.Slot, parentRoot phase0.Root) [][]byte {
 	store := h.builderSvc.InclusionLists()
-	if store == nil || h.chainSvc.ActiveForkAtEpoch(h.chainSvc.GetEpochOfSlot(ilSlot+1)) < version.DataVersionHeze {
+	if store == nil || !chain.HasInclusionLists(h.chainSvc.ActiveForkAtEpoch(h.chainSvc.GetEpochOfSlot(ilSlot+1))) {
 		return nil
 	}
 
@@ -653,7 +653,7 @@ func (h *APIHandler) headInclusionList(ctx context.Context, blockHash common.Has
 	head := h.chainSvc.GetHeadTracker().CurrentHead()
 
 	if store == nil || head == nil || head.Slot == 0 || common.Hash(head.ExecutionBlockHash) != blockHash ||
-		h.chainSvc.ActiveForkAtEpoch(h.chainSvc.GetEpochOfSlot(head.Slot)) < version.DataVersionHeze {
+		!chain.HasInclusionLists(h.chainSvc.ActiveForkAtEpoch(h.chainSvc.GetEpochOfSlot(head.Slot))) {
 		return nil
 	}
 
